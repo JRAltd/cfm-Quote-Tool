@@ -6,33 +6,58 @@
   <title>cfm Quote Tool</title>
   <style>
     :root {
+      color-scheme: light;
       --navy: #12294d;
       --dark: #0d1f3a;
+      --header-bg: #12294d;
+      --header-border: #0d1f3a;
+      --btn-bg: #12294d;
+      --btn-hover-bg: #0d1f3a;
       --gold: #f2b705;
       --bg: #eef0f2;
       --line: #d7dbe0;
       --muted: #4a525c;
+      --placeholder: #6b7280;
       --page: #f4f5f7;
       --surface: #ffffff;
-      --text: #000000;
-      --soft: #fafafa;
+      --input-bg: #ffffff;
+      --text: #0f172a;
+      --soft: #f8fafc;
+      --row-hover: #eef2f6;
       --sub-bg: #fdf6df;
       --total-bg: #12294d;
+      --total-border: #0d1f3a;
       --total-text: #ffffff;
+      --note-color: #334155;
+      --danger-color: #dc2626;
+      --toast-bg: #0f172a;
     }
     body.dark-mode {
-      --navy: #9fc3ff;
-      --dark: #dbeafe;
-      --bg: #273449;
-      --line: #52627a;
-      --muted: #8b9bb0;
-      --page: #111827;
-      --surface: #1f2937;
-      --text: #f3f4f6;
-      --soft: #263244;
-      --sub-bg: #3a3212;
-      --total-bg: #1e3a8a;
+      color-scheme: dark;
+      --navy: #93c5fd;
+      --dark: #bfdbfe;
+      --header-bg: #1e3a6e;
+      --header-border: #334e82;
+      --btn-bg: #1e40af;
+      --btn-hover-bg: #2563eb;
+      --gold: #facc15;
+      --bg: #243247;
+      --line: #3d506b;
+      --muted: #cbd5e1;
+      --placeholder: #94a3b8;
+      --page: #0b1120;
+      --surface: #162032;
+      --input-bg: #0f172a;
+      --text: #f8fafc;
+      --soft: #1d2a40;
+      --row-hover: #263650;
+      --sub-bg: #362c0f;
+      --total-bg: #172554;
+      --total-border: #2563eb;
       --total-text: #f8fafc;
+      --note-color: #e2e8f0;
+      --danger-color: #f87171;
+      --toast-bg: #1e293b;
     }
     * { box-sizing: border-box; }
     body {
@@ -40,17 +65,24 @@
       font-family: Arial, Helvetica, sans-serif;
       background: var(--page);
       color: var(--text);
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 1100px; margin: auto; padding: 24px; }
+    .wrap { max-width: 1120px; margin: auto; padding: 24px; }
     .card {
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 6px;
+      border-radius: 8px;
       padding: 32px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
     }
-    .top { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-    .logo { height: 56px; }
+    body.dark-mode .card {
+      box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+    }
+    .top { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+    .logo { height: 56px; display: block; }
+    .logo-dark { display: none; }
+    body.dark-mode .logo-light { display: none; }
+    body.dark-mode .logo-dark { display: block; }
     .brandTitle {
       font-size: 36px;
       font-weight: bold;
@@ -77,20 +109,20 @@
     .meta-table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 24px;
+      margin-bottom: 18px;
       font-size: 14px;
     }
     .meta-table th {
       background: var(--bg);
       text-align: left;
-      padding: 12px 8px;
+      padding: 12px 10px;
       font-size: 13px;
       border-bottom: 1px solid var(--line);
       color: var(--text);
       font-weight: 700;
     }
     .meta-table td {
-      padding: 12px 8px;
+      padding: 10px 8px;
       border-bottom: 1px solid var(--line);
       color: var(--text);
       font-weight: 500;
@@ -98,11 +130,21 @@
     input, select {
       border: 1px solid var(--line);
       border-radius: 6px;
-      padding: 8px;
+      padding: 8px 10px;
       font-size: 14px;
-      background: var(--surface);
+      line-height: 1.4;
+      background: var(--input-bg);
       color: var(--text);
       font-weight: 500;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input::placeholder {
+      color: var(--placeholder);
+    }
+    input:focus, select:focus, .edit-box:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
     }
     .meta-table input, .contact-row input { width: 100%; }
     
@@ -111,6 +153,7 @@
       font-weight: bold;
       color: var(--navy);
       background: var(--soft);
+      font-variant-numeric: tabular-nums;
     }
     
     .search-wrap { position: relative; }
@@ -126,84 +169,202 @@
       overflow-y: auto;
       z-index: 1000;
       display: none;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.22);
     }
     .customerDropdown.show { display: block; }
+    .customer-option {
+      padding: 10px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--line);
+      color: var(--text);
+      font-weight: 500;
+    }
+    .customer-option:last-child { border-bottom: none; }
+    .customer-option:hover { background: var(--row-hover); }
     .contact-row {
       display: flex;
       gap: 16px;
       flex-wrap: wrap;
       margin-top: 10px;
+      margin-bottom: 14px;
     }
     .contact-row > div { flex: 1; min-width: 180px; }
     .contact-row label {
       display: block;
       font-size: 11px;
       color: var(--muted);
-      margin-bottom: 4px;
+      margin-bottom: 5px;
       text-transform: uppercase;
       font-weight: 700;
       letter-spacing: 0.5px;
     }
+    .table-helper-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 8px 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .line-count-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .kbd-hint kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      font-size: 11px;
+      font-family: Consolas, Monaco, monospace;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      color: var(--text);
+      font-weight: 600;
+    }
+    @media (max-width: 880px) {
+      .table-scroll { overflow-x: auto; }
+      table.items { min-width: 820px; }
+    }
     table.items {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 6px;
-      min-width: 900px;
+      table-layout: fixed;
+      margin-top: 4px;
     }
-    table.items th {
-      background: var(--navy);
+    table.items col.col-avail { width: 10%; }
+    table.items col.col-qty { width: 6%; }
+    table.items col.col-model { width: 14%; }
+    table.items col.col-desc { width: 25%; }
+    table.items col.col-cost { width: 10%; }
+    table.items col.col-markup { width: 8%; }
+    table.items col.col-price { width: 9%; }
+    table.items col.col-total { width: 9%; }
+    table.items col.col-actions { width: 9%; }
+    table.items thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--header-bg);
       color: #ffffff;
       text-align: left;
-      padding: 14px 10px;
-      font-size: 13px;
+      padding: 12px 8px;
+      font-size: 12.5px;
       font-weight: 700;
-      border: 1px solid #000;
-      letter-spacing: 0.5px;
+      border: 1px solid var(--header-border);
+      letter-spacing: 0.3px;
+    }
+    .print-page-spacer {
+      display: none;
     }
     table.items td {
-      padding: 14px 10px;
+      padding: 8px;
       border: 1px solid var(--line);
       color: var(--text);
       font-weight: 500;
-      line-height: 1.4;
+      line-height: 1.45;
+      vertical-align: top;
+      overflow-wrap: break-word;
+      word-break: break-word;
     }
-    table.items tr:nth-child(even) { background: var(--soft); }
-    table.items tr:hover { background: var(--bg); }
+    table.items input[type="number"] {
+      -moz-appearance: textfield;
+      padding: 8px 6px;
+    }
+    table.items input[type="number"]::-webkit-outer-spin-button,
+    table.items input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    table.items tbody tr.item-row:nth-child(even) { background: var(--soft); }
+    table.items tbody tr.item-row:hover { background: var(--row-hover); }
     .edit-box {
       border: 1px solid var(--line);
       border-radius: 6px;
-      padding: 8px;
-      background: var(--surface);
-      min-height: 34px;
+      padding: 8px 10px;
+      background: var(--input-bg);
+      min-height: 36px;
+      font-size: 14px;
+      line-height: 1.45;
       font-weight: 500;
       color: var(--text);
+      white-space: normal;
+      overflow-wrap: break-word;
+      word-break: break-word;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .edit-box div, .edit-box p {
+      margin: 0;
+      padding: 0;
     }
     .edit-box[contenteditable]:empty::before {
       content: attr(data-placeholder);
-      color: var(--muted);
+      color: var(--placeholder);
+      pointer-events: none;
     }
-    .qty-col { width: 70px; text-align: center; }
-    .qty-col input { width: 100%; text-align: center; }
+    .qty-col { width: 72px; text-align: center; font-variant-numeric: tabular-nums; }
+    .qty-col input { width: 100%; text-align: center; font-variant-numeric: tabular-nums; }
     .right { text-align: right; }
-    .internal input { width: 100%; text-align: right; }
-    .row-actions { width: 100px; text-align: center; }
+    .internal { font-variant-numeric: tabular-nums; }
+    .internal input { width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
+    .price-col, .total-col, .section-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .price-col span, .total-col span, .section-amount span {
+      display: inline-block;
+      padding-top: 8px;
+      font-weight: 600;
+    }
+    .subtotal-label-cell {
+      padding-top: 18px !important;
+      padding-right: 15px !important;
+      font-weight: 700 !important;
+    }
+    .row-actions { text-align: center; white-space: nowrap; padding: 8px 4px !important; }
     .row-actions button {
       background: none;
-      border: none;
+      border: 1px solid transparent;
+      border-radius: 4px;
       cursor: pointer;
-      font-size: 16px;
-      padding: 4px;
+      font-size: 13px;
+      padding: 4px 3px;
+      line-height: 1;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .row-actions button:hover {
+      background: var(--bg);
+      border-color: var(--line);
     }
     .move-button { color: var(--navy); }
-    .delete-button { color: #dc2626; }
+    .delete-button { color: var(--danger-color); }
     
     .line-note td {
       background: var(--soft);
       font-weight: 600;
       color: var(--text);
     }
-    .note-text { font-style: italic; color: var(--muted); font-weight: 600; }
+    .note-text {
+      font-style: italic;
+      color: var(--note-color);
+      font-weight: 500;
+    }
+    .general-note-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .general-note-row .note-text {
+      flex: 1;
+      margin-top: 0 !important;
+    }
     
     .project-subtotal td {
       background: var(--sub-bg);
@@ -228,9 +389,9 @@
       padding: 10px 16px;
       line-height: 1.2;
       text-align: center;
-      background: var(--navy);
+      background: var(--btn-bg);
       color: #ffffff;
-      border: none;
+      border: 1px solid rgba(255,255,255,0.08);
       border-radius: 6px;
       cursor: pointer;
       font-weight: 700;
@@ -243,9 +404,9 @@
       }
     }
     .noPrint.action-buttons button:hover {
-      background: var(--dark);
-      transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      background: var(--btn-hover-bg);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
     }
     .subtotal-bar {
       background: var(--total-bg);
@@ -256,8 +417,8 @@
       align-items: center;
       gap: 20px;
       padding: 16px 24px;
-      border-radius: 4px;
-      border: 2px solid #000;
+      border-radius: 6px;
+      border: 2px solid var(--total-border);
     }
     .label {
       color: var(--total-text);
@@ -265,23 +426,24 @@
       font-size: 14px;
       letter-spacing: 0.5px;
     }
-    .amount { font-weight: 700; font-size: 22px; letter-spacing: 1px; }
+    .amount { font-weight: 700; font-size: 22px; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; }
     .freight-input {
-      background: var(--surface);
+      background: var(--input-bg);
       color: var(--text);
       border: 2px solid var(--line);
       font-weight: 700;
       width: 140px;
       text-align: center;
+      font-variant-numeric: tabular-nums;
     }
     .disclaimer {
       font-size: 12px;
       color: var(--text);
-      margin-top: 24px;
-      line-height: 1.8;
+      margin-top: 20px;
+      line-height: 1.75;
       background: var(--soft);
       padding: 16px;
-      border-radius: 4px;
+      border-radius: 6px;
       border-left: 4px solid var(--gold);
       font-weight: 500;
     }
@@ -292,137 +454,374 @@
       font-weight: 500;
     }
     
-    /* PRINT CSS FOR CLEANER PDFs */
-    /* This @page rule completely removes browser headers and footers (URL, Date, Page Numbers) */
+    /* PRINT CSS FOR CLEAN, EVEN MULTI-PAGE PDFs */
+    /* @page margin: 0 removes browser URL, date, and page-number headers/footers */
     @page { 
-      size: auto; 
+      size: letter; 
       margin: 0; 
     }
     
     @media print {
-      body { 
-        background: #fff; 
-        color: #111; 
-        margin: 0; 
-        padding: 1.5cm; /* Restores safe margin around content so it isn't against the paper edge */
-        -webkit-print-color-adjust: exact; 
-        print-color-adjust: exact; 
+      /* Preserve all brand colors, navy bars, gold accent lines, and grid borders in PDF output */
+      *, *::before, *::after {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
-      .wrap { padding: 0; max-width: none; margin: 0; }
-      .card { border: 0; box-shadow: none; padding: 0; background: #fff; }
+
+      /* Reset all theme variables so Dark Mode never leaks dark boxes into PDFs */
+      :root, body, body.dark-mode { 
+        color-scheme: light !important;
+        --navy: #12294d;
+        --dark: #0d1f3a;
+        --header-bg: #12294d;
+        --header-border: #12294d;
+        --gold: #f2b705;
+        --bg: #eef0f2;
+        --line: #cbd5e1;
+        --muted: #475569;
+        --placeholder: transparent;
+        --page: #ffffff;
+        --surface: #ffffff;
+        --input-bg: transparent;
+        --text: #111111;
+        --soft: #f8fafc;
+        --sub-bg: #fdf6df;
+        --total-bg: #12294d;
+        --total-text: #ffffff;
+        --note-color: #334155;
+        background: #ffffff !important; 
+        color: #111111 !important; 
+      }
+      body {
+        margin: 0 !important;
+        padding: 1.4cm 1.5cm !important;
+      }
+      .wrap { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+      .card, body.dark-mode .card {
+        border: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+      .logo-light, body.dark-mode .logo-light { display: block !important; height: 56px !important; }
+      .logo-dark, body.dark-mode .logo-dark { display: none !important; }
       .noPrint, .internal { display: none !important; }
-      .dropdown { display: none !important; }
+      .customerDropdown, .dropdown { display: none !important; }
       
+      .meta-table {
+        margin-bottom: 18px !important;
+        table-layout: fixed;
+      }
+      .meta-table th:nth-child(1) { width: 32%; }
+      .meta-table th:nth-child(2) { width: 17%; }
+      .meta-table th:nth-child(3) { width: 17%; }
+      .meta-table th:nth-child(4) { width: 20%; }
+      .meta-table th:nth-child(5) { width: 14%; }
+      .meta-table th {
+        background: #12294d !important;
+        color: #ffffff !important;
+        font-weight: 700;
+        padding: 10px !important;
+        font-size: 12px !important;
+        border: none !important;
+      }
+      .meta-table td {
+        background: #ffffff !important;
+        color: #111111 !important;
+        font-weight: 500;
+        padding: 10px !important;
+        border: 1px solid #e2e8f0 !important;
+        font-size: 13px !important;
+        vertical-align: middle;
+      }
       .meta-table input, .contact-row input {
-        border: none;
-        background: transparent;
-        padding: 0;
-        color: #111;
-        font-weight: 500;
-        font-size: 13px;
-      }
-      
-      /* Make sure the Quote Number looks like bold text in the PDF */
-      #quoteNumRef { font-weight: bold; color: #111; }
-      
-      .meta-table { margin-bottom: 20px; }
-      .meta-table th { background: #12294d !important; color: #fff !important; font-weight: 700; padding: 10px; border: none; }
-      .meta-table td { color: #111; font-weight: 500; padding: 10px; border: 1px solid #e2e8f0; }
-      
-      .table-scroll { overflow: visible; }
-      
-      table.items { width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse; }
-      table.items th {
-        background: #12294d !important; 
-        color: #fff !important; 
-        font-weight: 700; 
-        border: 1px solid #12294d; 
-        padding: 12px 10px; 
-        font-size: 12px;
-      }
-      table.items td {
-        color: #111;
-        font-weight: 500;
-        border: 1px solid #cbd5e1;
-        padding: 10px;
-        font-size: 12px;
-      }
-      table.items tr:nth-child(even) td { background: #f8fafc !important; }
-      
-      table.items input {
         border: none !important;
         background: transparent !important;
-        color: #111 !important;
-        font-family: inherit;
-        font-size: 12px;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        color: #111111 !important;
         font-weight: 500;
-        padding: 0;
-        margin: 0;
-        width: 100%;
+        font-size: 13px !important;
+        line-height: 1.35 !important;
+        height: auto !important;
+      }
+      .meta-table input::placeholder, .contact-row input::placeholder {
+        color: transparent !important;
+      }
+      
+      /* Make sure the Quote Number looks like clean bold text without any dark box */
+      #quoteNumRef {
+        font-weight: bold !important;
+        color: #111111 !important;
+        background: transparent !important;
+      }
+
+      .contact-row {
+        display: flex !important;
+        gap: 16px !important;
+        padding: 0 !important;
+        margin: 10px 0 -5mm 0 !important;
+        background: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .contact-row > div { flex: 1; min-width: 0; }
+      .contact-row label {
+        color: #4a525c !important;
+        font-size: 11px !important;
+        margin-bottom: 4px !important;
+      }
+      
+      .table-scroll { overflow: visible !important; }
+      
+      table.items {
+        width: 100% !important;
+        min-width: 0 !important;
+        margin-top: 0 !important;
+        table-layout: fixed !important;
+        border-collapse: collapse !important;
+      }
+      table.items thead { display: table-header-group; }
+      table.items tfoot { display: table-footer-group; }
+
+      /* Repeating page-break top/bottom safe margins when table spans multiple pages */
+      table.items tr.print-page-spacer {
+        display: table-row !important;
+        background: transparent !important;
+        border: none !important;
+      }
+      table.items thead tr.print-page-spacer th {
+        position: static !important;
+        height: 11mm !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: none !important;
+      }
+      table.items tfoot tr.print-page-spacer td {
+        height: 11mm !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: none !important;
+      }
+
+      /* Column widths via colgroup for exact even proportions */
+      table.items col.col-avail { width: 12%; }
+      table.items col.col-qty { width: 6%; }
+      table.items col.col-model { width: 20%; }
+      table.items col.col-desc { width: 38%; }
+      table.items col.col-cost,
+      table.items col.col-markup,
+      table.items col.col-actions { display: none !important; }
+      table.items col.col-price { width: 12%; }
+      table.items col.col-total { width: 12%; }
+
+      table.items thead tr:not(.print-page-spacer) th {
+        position: static !important;
+        background: #12294d !important; 
+        color: #ffffff !important; 
+        font-weight: 700 !important; 
+        border: 1px solid #12294d !important; 
+        padding: 12px 10px !important; 
+        font-size: 12px !important;
+        line-height: 1.3 !important;
+        vertical-align: middle !important;
+      }
+
+      table.items tbody tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      table.items tbody tr.project-subtotal {
+        break-before: avoid;
+        page-break-before: avoid;
+      }
+      table.items tbody td {
+        background: #ffffff !important;
+        color: #111111 !important;
+        font-weight: 500;
+        border: 1px solid #cbd5e1 !important;
+        padding: 10px !important;
+        font-size: 12px !important;
+        line-height: 1.4 !important;
+        vertical-align: top !important;
+      }
+      table.items tbody tr.item-row:nth-child(even) td {
+        background: #f8fafc !important;
+      }
+      
+      table.items input {
+        display: block;
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: #111111 !important;
+        font-family: inherit;
+        font-size: 12px !important;
+        line-height: 1.4 !important;
+        font-weight: 500;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
         -moz-appearance: textfield;
       }
-      table.items input::-webkit-outer-spin-button, table.items input::-webkit-inner-spin-button {
+      table.items input::-webkit-outer-spin-button,
+      table.items input::-webkit-inner-spin-button {
         -webkit-appearance: none;
         margin: 0;
       }
       table.items .qty-col input { text-align: center; }
       table.items .internal input { text-align: right; }
       
-      .edit-box { border: none; padding: 0; }
+      .edit-box {
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        min-height: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: #111111 !important;
+        font-size: 12px !important;
+        line-height: 1.4 !important;
+        white-space: normal !important;
+      }
+      .edit-box[contenteditable]:empty::before {
+        content: none !important;
+      }
+      .price-col span, .total-col span, .section-amount span {
+        display: block !important;
+        padding-top: 0 !important;
+        font-size: 12px !important;
+        line-height: 1.4 !important;
+        color: #111111 !important;
+      }
+      .subtotal-label-cell {
+        padding-top: 10px !important;
+        padding-right: 15px !important;
+      }
       
-      table.items th:nth-child(1) { width: 12%; }
-      table.items th:nth-child(2) { width: 6%; }
-      table.items th:nth-child(3) { width: 20%; }
-      table.items th:nth-child(4) { width: 38%; }
-      table.items th:nth-child(7) { width: 12%; }
-      table.items th:nth-child(8) { width: 12%; }
-      table.items th:nth-child(5), table.items th:nth-child(6) { display: none; }
+      /* Keep full grid lines & colors on Line Notes and Project Subtotals */
+      table.items tbody tr.line-note td {
+        background: #f1f5f9 !important;
+        color: #334155 !important;
+        font-weight: 500;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .note-text {
+        color: #334155 !important;
+        font-weight: 500;
+        font-style: italic;
+      }
+      table.items tbody tr.project-subtotal td {
+        background: #fdf6df !important;
+        color: #000000 !important;
+        font-weight: 700 !important;
+        border: 1px solid #cbd5e1 !important;
+        border-top: 2px solid #f2b705 !important;
+      }
+
+      /* General Notes & Footer Summary */
+      #notesArea {
+        margin-top: -6mm !important;
+      }
+      #notesArea:empty {
+        margin-top: 0 !important;
+      }
+      .general-note-row {
+        margin-top: 8px !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .general-note-row:has(.note-text:empty) {
+        display: none !important;
+      }
+      #notesArea .note-text {
+        padding: 6px 10px !important;
+        background: #f8fafc !important;
+        border-left: 3px solid #f2b705 !important;
+        color: #334155 !important;
+        font-size: 12px !important;
+      }
+
+      .quote-footer-summary {
+        margin-top: -4mm;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      #notesArea:not(:empty) + .noPrint + .quote-footer-summary,
+      #notesArea:not(:empty) ~ .quote-footer-summary {
+        margin-top: 12px;
+      }
       
       .subtotal-bar { 
         display: block !important;
-        text-align: right;
+        text-align: right !important;
         background: #12294d !important; 
-        color: #fff !important; 
-        border: none; 
-        border-radius: 4px;
-        margin-top: 15px;
-        padding: 12px 16px;
+        color: #ffffff !important; 
+        border: none !important; 
+        border-radius: 4px !important;
+        margin-top: 0 !important;
+        padding: 12px 16px !important;
+        min-height: 0 !important;
       }
       .subtotal-bar > * {
         display: inline-block;
         vertical-align: middle;
         margin-left: 15px;
       }
-      .subtotal-bar .label { color: #fff !important; font-weight: 700; font-size: 13px; }
-      .subtotal-bar .amount { color: #fff !important; font-weight: 700; font-size: 20px; }
-      .freight-input { background: transparent; color: #fff !important; border: none; font-weight: 700; text-align: center; }
-      .freight-input::placeholder { color: #a5b4fc; }
+      .subtotal-bar .label { color: #ffffff !important; font-weight: 700; font-size: 13px !important; }
+      .subtotal-bar .amount { color: #ffffff !important; font-weight: 700; font-size: 20px !important; }
+      .freight-input {
+        background: transparent !important;
+        color: #ffffff !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        width: 110px !important;
+        height: auto !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        text-align: center !important;
+      }
+      .freight-input::placeholder { color: #a5b4fc !important; }
       
-      .line-note td { background: #f1f5f9 !important; color: #334155; font-weight: 500; border: 1px solid #cbd5e1; }
-      .note-text { color: #334155; font-weight: 500; font-style: italic; }
-      .project-subtotal td { background: #fdf6df !important; color: #000; font-weight: 700; border: 1px solid #cbd5e1; border-top: 2px solid #f2b705; }
+      .disclaimer {
+        color: #475569 !important;
+        font-weight: 500;
+        background: transparent !important;
+        border: none !important;
+        border-left: 3px solid #f2b705 !important;
+        border-radius: 0 !important;
+        padding: 0 0 0 10px !important;
+        margin-top: 20px !important;
+        font-size: 11px !important;
+        line-height: 1.75 !important;
+      }
+      .storeName { color: #12294d !important; font-weight: 700; font-size: 16px !important; }
+      .storeAddress { color: #475569 !important; font-weight: 500; font-size: 11px !important; }
+      .brandTitle { color: #12294d !important; font-weight: 700; font-size: 36px !important; }
+      hr.accent { border: none !important; border-top: 3px solid #f2b705 !important; margin: 16px 0 !important; }
       
-      .disclaimer { color: #475569; font-weight: 500; background: transparent; border: none; border-left: 3px solid #f2b705; padding-left: 10px; margin-top: 20px; font-size: 11px; }
-      .storeName { color: #12294d; font-weight: 700; }
-      .storeAddress { color: #475569; font-weight: 500; font-size: 11px; }
-      .brandTitle { color: #12294d; font-weight: 700; }
-      hr.accent { border: none; border-top: 3px solid #f2b705; margin: 16px 0; }
-      
-      body.cost-export .internal { display: table-cell !important; color: #111; font-weight: 500; }
+      /* Cost Page Export overrides */
+      body.cost-export th.internal,
+      body.cost-export td.internal { display: table-cell !important; color: #111111 !important; font-weight: 500; }
+      body.cost-export thead tr:not(.print-page-spacer) th.internal { color: #ffffff !important; font-weight: 700 !important; }
       body.cost-export .noPrint { display: none !important; }
-      body.cost-export .table-scroll { overflow: visible; }
-      body.cost-export table.items { min-width: 0; }
-      body.cost-export table.items td:nth-child(5), body.cost-export table.items td:nth-child(6) { display: table-cell !important; }
-      body.cost-export table.items th:nth-child(5), body.cost-export table.items th:nth-child(6) { display: table-cell !important; }
-      
-      body.cost-export table.items th:nth-child(1) { width: 10%; }
-      body.cost-export table.items th:nth-child(2) { width: 6%; }
-      body.cost-export table.items th:nth-child(3) { width: 14%; }
-      body.cost-export table.items th:nth-child(4) { width: 26%; }
-      body.cost-export table.items th:nth-child(5) { width: 11%; }
-      body.cost-export table.items th:nth-child(6) { width: 9%; }
-      body.cost-export table.items th:nth-child(7) { width: 12%; }
-      body.cost-export table.items th:nth-child(8) { width: 12%; }
+      body.cost-export .table-scroll { overflow: visible !important; }
+      body.cost-export table.items { min-width: 0 !important; }
+      body.cost-export table.items col.col-avail { width: 10%; }
+      body.cost-export table.items col.col-qty { width: 6%; }
+      body.cost-export table.items col.col-model { width: 14%; }
+      body.cost-export table.items col.col-desc { width: 26%; }
+      body.cost-export table.items col.col-cost { display: table-column !important; width: 11%; }
+      body.cost-export table.items col.col-markup { display: table-column !important; width: 9%; }
+      body.cost-export table.items col.col-price { width: 12%; }
+      body.cost-export table.items col.col-total { width: 12%; }
     }
   </style>
   <link rel="stylesheet" href="firebase-ui.css">
@@ -450,7 +849,8 @@
       <div class="quote-status-banner noPrint" id="quoteStatusBanner"></div>
       <div class="top">
         <div>
-          <img src="logo-black.png" class="logo" alt="CFM Logo">
+          <img src="logo-black.png" class="logo logo-light" alt="CFM Logo">
+          <img src="logo-white.png" class="logo logo-dark" alt="CFM Logo">
           <div class="storeAddress">
             <span class="storeName">cfm Distributor's inc</span><br>
             4137 109th Street<br>
@@ -493,9 +893,27 @@
         <div><label>Contact Name</label><input id="contactName"></div>
         <div><label>Phone Number</label><input id="contactPhone"></div>
       </div>
+      <div class="noPrint table-helper-bar">
+        <span class="line-count-badge" id="lineCountBadge">1 Line Item</span>
+        <span class="kbd-hint"><kbd>Enter</kbd> new line in text &middot; <kbd>Shift</kbd>+<kbd>Enter</kbd> (or <kbd>Enter</kbd> in Qty/Cost/Markup) add item row</span>
+      </div>
       <div class="table-scroll">
         <table class="items">
+          <colgroup>
+            <col class="col-avail">
+            <col class="col-qty">
+            <col class="col-model">
+            <col class="col-desc">
+            <col class="col-cost internal">
+            <col class="col-markup internal">
+            <col class="col-price">
+            <col class="col-total">
+            <col class="col-actions noPrint">
+          </colgroup>
           <thead>
+            <tr class="print-page-spacer" aria-hidden="true">
+              <th></th><th></th><th></th><th></th><th class="internal"></th><th class="internal"></th><th></th><th></th><th class="noPrint"></th>
+            </tr>
             <tr>
               <th>Availability</th>
               <th class="qty-col">Qty</th>
@@ -509,31 +927,38 @@
             </tr>
           </thead>
           <tbody id="tb"></tbody>
+          <tfoot>
+            <tr class="print-page-spacer" aria-hidden="true">
+              <td></td><td></td><td></td><td></td><td class="internal"></td><td class="internal"></td><td></td><td></td><td class="noPrint"></td>
+            </tr>
+          </tfoot>
         </table>
       </div>
       <div id="notesArea"></div>
       <div class="noPrint action-buttons">
         <button type="button" id="saveQuoteBtn" onclick="onSaveQuoteClicked()" style="background: #16a34a; color: #fff;">💾 Save Quote</button>
         <button type="button" id="myQuotesBtn" onclick="openQuotesModal()" style="background: #2563eb; color: #fff;">📂 My Quotes</button>
-        <button type="button" onclick="addRow()">Add Line Item</button>
-        <button type="button" onclick="addLineNote()">Add Line Item Note</button>
-        <button type="button" onclick="addProjectSubtotal()">Add Project Subtotal</button>
-        <button type="button" onclick="addNote()">Add General Note</button>
+        <button type="button" onclick="addRow({ focus: true })">Add Line Item</button>
+        <button type="button" onclick="addLineNote({ focus: true })">Add Line Item Note</button>
+        <button type="button" onclick="addProjectSubtotal({ focus: true })">Add Project Subtotal</button>
+        <button type="button" onclick="addNote({ focus: true })">Add General Note</button>
         <button type="button" onclick="downloadPDF()">📄 Download PDF</button>
         <button type="button" onclick="exportCostPage()">💰 Export Cost Page</button>
         <button type="button" onclick="resetQuote()">Reset Quote</button>
       </div>
-      <div class="subtotal-bar">
-        <span class="label">SUBTOTAL</span>
-        <span class="amount" id="tot">$0.00</span>
-        <span class="label">FREIGHT $</span>
-        <input type="number" id="freight" class="freight-input" placeholder="0.00" min="0" step="0.01" oninput="calc()">
-      </div>
-      <div class="disclaimer">
-        <div class="line1"><strong>Pricing excludes applicable taxes and shipping costs unless otherwise noted.</strong></div>
-        <div class="line2">Prices subject to change without notice. Quoted prices valid for 30 days unless otherwise noted.</div>
-        <div class="line3" id="quotedByPrintLine" style="margin-top: 8px;">
-          Quoted by: <strong id="quotedByNamePrint">—</strong> <span id="quotedByEmailPrintWrap">(<a id="quotedByEmailPrint" style="color: inherit; text-decoration: none;">—</a>)</span>
+      <div class="quote-footer-summary">
+        <div class="subtotal-bar">
+          <span class="label">SUBTOTAL</span>
+          <span class="amount" id="tot">$0.00</span>
+          <span class="label">FREIGHT $</span>
+          <input type="number" id="freight" class="freight-input" placeholder="0.00" min="0" step="0.01" oninput="calc()">
+        </div>
+        <div class="disclaimer">
+          <div class="line1"><strong>Pricing excludes applicable taxes and shipping costs unless otherwise noted.</strong></div>
+          <div class="line2">Prices subject to change without notice. Quoted prices valid for 30 days unless otherwise noted.</div>
+          <div class="line3" id="quotedByPrintLine" style="margin-top: 8px;">
+            Quoted by: <strong id="quotedByNamePrint">—</strong> <span id="quotedByEmailPrintWrap">(<a id="quotedByEmailPrint" style="color: inherit; text-decoration: none;">—</a>)</span>
+          </div>
         </div>
       </div>
       <div class="quotedBy noPrint" style="margin-top: 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -548,14 +973,16 @@
   
   <script>
     let selectedCustomer = null;
-    function esc(s) { return (s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+    function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+    function escMultiline(s) { return esc(s).replace(/\r?\n/g, '<br>'); }
+
     function renderDropdown(ms, q) {
       const d = document.getElementById('customerDropdown');
       d.innerHTML = ms.length ? ms.map((c, i) => {
         const [n, co, ph, , , , a] = c;
         const m = [a ? 'Acct# ' + a : '', co, ph].filter(Boolean).join(' · ');
-        return `<div onclick="selectCustomer(${i})" style="padding:10px;cursor:pointer;border-bottom:1px solid #ccc;color:var(--text);font-weight:500">${esc(n)} <span style="color:var(--muted);font-size:12px">${esc(m)}</span></div>`;
-      }).join('') : '<div style="padding:10px;color:var(--text);font-weight:500">No results</div>';
+        return `<div class="customer-option" onclick="selectCustomer(${i})">${esc(n)} <span style="color:var(--muted);font-size:12px">${esc(m)}</span></div>`;
+      }).join('') : '<div style="padding:10px 12px;color:var(--text);font-weight:500">No results</div>';
       d._matches = ms;
       d.classList.add('show');
     }
@@ -566,7 +993,7 @@
       if (q.length < 2) return d.classList.remove('show');
       
       if (typeof CUSTOMERS === 'undefined') {
-        d.innerHTML = '<div style="padding:10px;color:var(--text);font-weight:500">Customer database not found</div>';
+        d.innerHTML = '<div style="padding:10px 12px;color:var(--text);font-weight:500">Customer database not found</div>';
         d.classList.add('show');
         return;
       }
@@ -593,7 +1020,12 @@
     });
     
     function actions() {
-      return '<td class="noPrint row-actions"><button type="button" class="move-button" onclick="moveRow(this,-1)" title="Move up" aria-label="Move up">▲</button><button type="button" class="move-button" onclick="moveRow(this,1)" title="Move down" aria-label="Move down">▼</button><button type="button" class="delete-button" onclick="deleteRow(this)" title="Delete row" aria-label="Delete row">✕</button></td>';
+      return '<td class="noPrint row-actions"><button type="button" class="move-button" onclick="insertRowBelow(this)" title="Insert line item below" aria-label="Insert line item below">＋</button><button type="button" class="move-button" onclick="moveRow(this,-1)" title="Move up" aria-label="Move up">▲</button><button type="button" class="move-button" onclick="moveRow(this,1)" title="Move down" aria-label="Move down">▼</button><button type="button" class="delete-button" onclick="deleteRow(this)" title="Delete row" aria-label="Delete row">✕</button></td>';
+    }
+
+    function insertRowBelow(btn) {
+      const r = btn.closest('tr');
+      addRow({ afterRow: r, focus: true });
     }
     
     function moveRow(b, d) {
@@ -612,28 +1044,162 @@
       b.closest('tr').remove();
       calc();
     }
-    
-    function addRow() {
+
+    function updateLineCount() {
+      const badge = document.getElementById('lineCountBadge');
       const tb = document.getElementById('tb');
-      const r = tb.insertRow();
+      if (!badge || !tb) return;
+      const itemCount = tb.querySelectorAll('tr.item-row').length;
+      const totalRows = tb.rows.length;
+      const extraRows = totalRows - itemCount;
+      badge.innerText = `${itemCount} Line ${itemCount === 1 ? 'Item' : 'Items'}` + (extraRows > 0 ? ` · ${extraRows} Note/Subtotal` : '');
+    }
+
+    function focusEditableStart(el) {
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      el.focus();
+    }
+    
+    function addRow(opts = {}) {
+      const tb = document.getElementById('tb');
+      const afterRow = opts && opts.afterRow && opts.afterRow.parentElement === tb ? opts.afterRow : null;
+      const r = afterRow ? tb.insertRow(afterRow.sectionRowIndex + 1) : tb.insertRow();
+      const d = (opts && opts.data) || {};
+      const qty = d.qty !== undefined ? d.qty : 1;
+      const cost = d.cost !== undefined ? d.cost : 0;
+      const markup = d.markup !== undefined ? d.markup : 0;
+      const price = d.price || '$0.00';
+      const total = d.total || '$0.00';
+
       r.className = 'item-row';
-      r.innerHTML = '<td><div class="edit-box" contenteditable="true" data-placeholder="Lead time"></div></td><td class="qty-col"><input type="number" value="1" min="0" oninput="calc()"></td><td><div class="edit-box" contenteditable="true" data-placeholder="Model/Part #"></div></td><td><div class="edit-box" contenteditable="true" data-placeholder="Item name/description"></div></td><td class="internal right"><input type="number" value="0" step="0.01" oninput="calc()"></td><td class="internal right"><input type="number" value="0" step="0.01" oninput="calc()"></td><td class="right price-col"><span>$0.00</span></td><td class="right total-col"><span>$0.00</span></td>' + actions();
+      r.innerHTML =
+        `<td><div class="edit-box" contenteditable="true" data-placeholder="Lead time">${escMultiline(d.leadTime || '')}</div></td>` +
+        `<td class="qty-col"><input type="number" value="${esc(qty)}" min="0" oninput="calc()"></td>` +
+        `<td><div class="edit-box" contenteditable="true" data-placeholder="Model/Part #">${escMultiline(d.model || '')}</div></td>` +
+        `<td><div class="edit-box" contenteditable="true" data-placeholder="Item name/description">${escMultiline(d.description || '')}</div></td>` +
+        `<td class="internal right"><input type="number" value="${esc(cost)}" step="0.01" oninput="calc()"></td>` +
+        `<td class="internal right"><input type="number" value="${esc(markup)}" step="0.01" oninput="calc()"></td>` +
+        `<td class="right price-col"><span>${esc(price)}</span></td>` +
+        `<td class="right total-col"><span>${esc(total)}</span></td>` +
+        actions();
+      updateLineCount();
+      if (opts && opts.focus) {
+        focusEditableStart(r.querySelector('.edit-box'));
+      }
+      return r;
     }
     
-    function addLineNote() {
+    function addLineNote(opts = {}) {
       const tb = document.getElementById('tb');
-      const r = tb.insertRow();
+      const afterRow = opts && opts.afterRow && opts.afterRow.parentElement === tb ? opts.afterRow : null;
+      const r = afterRow ? tb.insertRow(afterRow.sectionRowIndex + 1) : tb.insertRow();
+      const text = (opts && opts.text) || '';
       r.className = 'line-note';
-      r.innerHTML = '<td></td><td></td><td></td><td><div class="note-text edit-box" contenteditable="true" data-placeholder="Line item note"></div></td><td class="internal"></td><td class="internal"></td><td></td><td></td>' + actions();
+      r.innerHTML = `<td></td><td></td><td colspan="2"><div class="note-text edit-box" contenteditable="true" data-placeholder="Line item note">${escMultiline(text)}</div></td><td class="internal"></td><td class="internal"></td><td></td><td></td>` + actions();
+      updateLineCount();
+      if (opts && opts.focus) {
+        focusEditableStart(r.querySelector('.edit-box'));
+      }
+      return r;
     }
     
-    function addProjectSubtotal() {
+    function addProjectSubtotal(opts = {}) {
       const tb = document.getElementById('tb');
-      const r = tb.insertRow();
+      const afterRow = opts && opts.afterRow && opts.afterRow.parentElement === tb ? opts.afterRow : null;
+      const r = afterRow ? tb.insertRow(afterRow.sectionRowIndex + 1) : tb.insertRow();
+      const label = (opts && opts.label) || '';
+      const amount = (opts && opts.amount) || '$0.00';
       r.className = 'project-subtotal';
-      r.innerHTML = '<td></td><td></td><td class="right" style="padding-right:15px; font-weight:bold;">Subtotal:</td><td><div class="edit-box" contenteditable="true" data-placeholder="Section name (optional)"></div></td><td class="internal"></td><td class="internal"></td><td></td><td class="right section-amount"><span>$0.00</span></td>' + actions();
-      calc(); 
+      r.innerHTML = `<td></td><td></td><td class="right subtotal-label-cell">Subtotal:</td><td><div class="edit-box" contenteditable="true" data-placeholder="Section name (optional)">${escMultiline(label)}</div></td><td class="internal"></td><td class="internal"></td><td></td><td class="right section-amount"><span>${esc(amount)}</span></td>` + actions();
+      calc();
+      if (opts && opts.focus) {
+        focusEditableStart(r.querySelector('.edit-box'));
+      }
+      return r;
     }
+
+    function insertCleanLineBreak(editBox) {
+      try {
+        if (document.execCommand('insertLineBreak')) return;
+      } catch (_) {}
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      const br = document.createElement('br');
+      range.insertNode(br);
+      if (!br.nextSibling) {
+        br.parentNode.insertBefore(document.createElement('br'), null);
+      }
+      range.setStartAfter(br);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+
+    // Handle Enter (multi-line text in edit-box, new row in numeric inputs), Shift+Enter (new item row),
+    // clean plain-text paste, and empty <br> cleanup so placeholders & print stay clean.
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      const target = e.target;
+      if (!target) return;
+
+      const editBox = target.closest && target.closest('.edit-box[contenteditable="true"]');
+      if (editBox) {
+        const inItemsTable = Boolean(editBox.closest('#tb'));
+        if (e.shiftKey && inItemsTable) {
+          e.preventDefault();
+          addRow({ afterRow: editBox.closest('tr'), focus: true });
+          calc();
+          return;
+        }
+        e.preventDefault();
+        insertCleanLineBreak(editBox);
+        return;
+      }
+
+      if (target.tagName === 'INPUT' && target.closest('#tb')) {
+        e.preventDefault();
+        addRow({ afterRow: target.closest('tr'), focus: true });
+        calc();
+      }
+    });
+
+    document.addEventListener('beforeinput', e => {
+      if (e.inputType !== 'insertParagraph') return;
+      const editBox = e.target && e.target.closest && e.target.closest('.edit-box[contenteditable="true"]');
+      if (!editBox) return;
+      e.preventDefault();
+      insertCleanLineBreak(editBox);
+    });
+
+    document.addEventListener('paste', e => {
+      const editBox = e.target && e.target.closest && e.target.closest('.edit-box[contenteditable="true"]');
+      if (!editBox) return;
+      e.preventDefault();
+      const raw = (e.clipboardData || window.clipboardData)?.getData('text/plain') || '';
+      const cleanHtml = escMultiline(raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n'));
+      try {
+        if (document.execCommand('insertHTML', false, cleanHtml)) return;
+      } catch (_) {}
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount) {
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+        const frag = range.createContextualFragment(cleanHtml);
+        range.insertNode(frag);
+        range.collapse(false);
+      }
+    });
+
+    document.addEventListener('input', e => {
+      const editBox = e.target && e.target.closest && e.target.closest('.edit-box[contenteditable="true"]');
+      if (!editBox) return;
+      if (editBox.textContent === '' && editBox.innerHTML.trim() !== '') {
+        editBox.innerHTML = '';
+      }
+    });
     
     function money(n) {
       return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -671,6 +1237,7 @@
       });
       
       document.getElementById('tot').innerText = money(total + f);
+      updateLineCount();
     }
     
     const MIN_QUOTE_NUM = 10020;
@@ -727,9 +1294,13 @@
     function printQuote(cost = false) {
       if (pending) return; 
       
+      const wasDark = document.body.classList.contains('dark-mode');
       // We ONLY set advance to true if we are doing a normal PDF download (cost = false)
-      pending = { advance: !cost, oldTitle: document.title };
+      pending = { advance: !cost, oldTitle: document.title, wasDark };
       
+      if (wasDark) {
+        document.body.classList.remove('dark-mode');
+      }
       if (cost) {
         document.body.classList.add('cost-export');
       } else {
@@ -748,10 +1319,13 @@
     
     function finishPrint() {
       if (!pending) return;
-      const { advance, oldTitle } = pending;
+      const { advance, oldTitle, wasDark } = pending;
       pending = null; 
       document.title = oldTitle;
       document.body.classList.remove('cost-export');
+      if (wasDark) {
+        document.body.classList.add('dark-mode');
+      }
       
       // If we clicked Download PDF, advance will be true. This updates the counter and visually changes the box!
       if (advance) {
@@ -772,21 +1346,47 @@
     function setDarkMode(enabled) {
       document.body.classList.toggle('dark-mode', enabled);
       try { localStorage.setItem('cfm_dark_mode', enabled ? '1' : '0'); } catch(e) {}
-      document.getElementById('themeToggle').innerText = enabled ? '☀ Light Mode' : '☾ Dark Mode';
+      const toggleBtn = document.getElementById('themeToggle');
+      if (toggleBtn) {
+        toggleBtn.innerText = enabled ? '☀ Light Mode' : '☾ Dark Mode';
+        toggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+      }
     }
     
     function toggleDarkMode() {
       setDarkMode(!document.body.classList.contains('dark-mode'));
     }
     
-    function addNote() {
+    function addNote(opts = {}) {
       const n = document.getElementById('notesArea');
+      const row = document.createElement('div');
+      row.className = 'general-note-row';
+
       const d = document.createElement('div');
       d.contentEditable = true;
       d.className = 'edit-box note-text';
-      d.style.marginTop = '10px';
       d.dataset.placeholder = 'Enter note here...';
-      n.appendChild(d);
+      if (opts && opts.text) {
+        d.innerHTML = escMultiline(opts.text);
+      }
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'noPrint btn-sm';
+      delBtn.title = 'Delete general note';
+      delBtn.setAttribute('aria-label', 'Delete general note');
+      delBtn.style.color = 'var(--danger-color)';
+      delBtn.innerText = '✕';
+      delBtn.onclick = () => row.remove();
+
+      row.appendChild(d);
+      row.appendChild(delBtn);
+      n.appendChild(row);
+
+      if (opts && opts.focus) {
+        focusEditableStart(d);
+      }
+      return d;
     }
     
     function syncQuotedBy() {
@@ -854,8 +1454,12 @@
     
     // Expose helpers for Firebase integration client
     window.esc = esc;
+    window.escMultiline = escMultiline;
     window.actions = actions;
     window.addRow = addRow;
+    window.addLineNote = addLineNote;
+    window.addProjectSubtotal = addProjectSubtotal;
+    window.addNote = addNote;
     window.calc = calc;
     window.syncQuotedBy = syncQuotedBy;
     window.setQuote = setQuote;

@@ -66,13 +66,13 @@
   cursor: pointer;
   font-weight: 600;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--input-bg, var(--surface));
   color: var(--text);
   transition: all 0.2s ease;
 }
 
 .btn-sm:hover {
-  background: var(--bg);
+  background: var(--row-hover, var(--bg));
   border-color: var(--navy);
 }
 
@@ -261,9 +261,16 @@
   border-radius: 6px;
   padding: 8px;
   font-size: 13px;
-  background: var(--surface);
+  background: var(--input-bg, var(--surface));
   color: var(--text);
   font-family: inherit;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--navy);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
 }
 
 .form-group textarea {
@@ -295,11 +302,23 @@
   border: 1px solid #f87171;
 }
 
+body.dark-mode .form-alert.error {
+  background: rgba(127, 29, 29, 0.45);
+  color: #fecaca;
+  border-color: #f87171;
+}
+
 .form-alert.success {
   display: block;
   background: #dcfce7;
   color: #166534;
   border: 1px solid #86efac;
+}
+
+body.dark-mode .form-alert.success {
+  background: rgba(20, 83, 45, 0.45);
+  color: #bbf7d0;
+  border-color: #4ade80;
 }
 
 /* Quotes list table */
@@ -343,13 +362,14 @@
   position: fixed;
   bottom: 24px;
   right: 24px;
-  background: var(--dark);
+  background: var(--toast-bg, #0f172a);
   color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   padding: 12px 20px;
   border-radius: 8px;
   font-size: 14px;
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.35);
   z-index: 100000;
   opacity: 0;
   transform: translateY(12px);

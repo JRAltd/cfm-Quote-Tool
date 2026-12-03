@@ -262,12 +262,13 @@
     // Extract items from table body
     const tb = document.getElementById('tb');
     const items = [];
+    const readBoxText = (el) => (el ? el.innerText.replace(/\r\n/g, '\n').replace(/\n+$/, '').trim() : '');
     [...tb.rows].forEach(r => {
       if (r.classList.contains('item-row')) {
-        const leadTime = r.cells[0]?.querySelector('.edit-box')?.innerText.trim() || '';
+        const leadTime = readBoxText(r.cells[0]?.querySelector('.edit-box'));
         const qty = parseFloat(r.cells[1]?.querySelector('input')?.value) || 0;
-        const model = r.cells[2]?.querySelector('.edit-box')?.innerText.trim() || '';
-        const desc = r.cells[3]?.querySelector('.edit-box')?.innerText.trim() || '';
+        const model = readBoxText(r.cells[2]?.querySelector('.edit-box'));
+        const desc = readBoxText(r.cells[3]?.querySelector('.edit-box'));
         const cost = parseFloat(r.cells[4]?.querySelector('input')?.value) || 0;
         const markup = parseFloat(r.cells[5]?.querySelector('input')?.value) || 0;
         const price = r.cells[6]?.querySelector('span')?.innerText.trim() || '$0.00';
@@ -284,13 +285,13 @@
           total
         });
       } else if (r.classList.contains('line-note')) {
-        const noteText = r.cells[3]?.querySelector('.edit-box')?.innerText.trim() || '';
+        const noteText = readBoxText(r.querySelector('.note-text, .edit-box') || r.cells[3]?.querySelector('.edit-box'));
         items.push({
           type: 'note',
           text: noteText
         });
       } else if (r.classList.contains('project-subtotal')) {
-        const label = r.cells[3]?.querySelector('.edit-box')?.innerText.trim() || '';
+        const label = readBoxText(r.cells[3]?.querySelector('.edit-box'));
         const amount = (r.querySelector('.section-amount span') || r.cells[7]?.querySelector('span'))?.innerText.trim() || '$0.00';
         items.push({
           type: 'subtotal',
@@ -304,7 +305,7 @@
     const notesArea = document.getElementById('notesArea');
     const notes = [];
     notesArea.querySelectorAll('.note-text').forEach(n => {
-      const text = n.innerText.trim();
+      const text = readBoxText(n);
       if (text) notes.push(text);
     });
 
@@ -375,23 +376,36 @@
     const tb = document.getElementById('tb');
     tb.replaceChildren();
 
+    const escFn = window.escMultiline || window.esc || (s => s || '');
     const items = Array.isArray(quote.items) ? quote.items : [];
     if (items.length === 0) {
       if (typeof window.addRow === 'function') window.addRow();
     } else {
       items.forEach(item => {
         if (item.type === 'item') {
-          const r = tb.insertRow();
-          r.className = 'item-row';
-          r.innerHTML = `<td><div class="edit-box" contenteditable="true" data-placeholder="Lead time">${window.esc ? window.esc(item.leadTime || '') : (item.leadTime || '')}</div></td><td class="qty-col"><input type="number" value="${item.qty !== undefined ? item.qty : 1}" min="0" oninput="calc()"></td><td><div class="edit-box" contenteditable="true" data-placeholder="Model/Part #">${window.esc ? window.esc(item.model || '') : (item.model || '')}</div></td><td><div class="edit-box" contenteditable="true" data-placeholder="Item name/description">${window.esc ? window.esc(item.description || '') : (item.description || '')}</div></td><td class="internal right"><input type="number" value="${item.cost !== undefined ? item.cost : 0}" step="0.01" oninput="calc()"></td><td class="internal right"><input type="number" value="${item.markup !== undefined ? item.markup : 0}" step="0.01" oninput="calc()"></td><td class="right price-col"><span>${window.esc ? window.esc(item.price || '$0.00') : (item.price || '$0.00')}</span></td><td class="right total-col"><span>${window.esc ? window.esc(item.total || '$0.00') : (item.total || '$0.00')}</span></td>` + (typeof window.actions === 'function' ? window.actions() : '');
+          if (typeof window.addRow === 'function') {
+            window.addRow({ data: item });
+          } else {
+            const r = tb.insertRow();
+            r.className = 'item-row';
+            r.innerHTML = `<td><div class="edit-box" contenteditable="true" data-placeholder="Lead time">${escFn(item.leadTime || '')}</div></td><td class="qty-col"><input type="number" value="${item.qty !== undefined ? item.qty : 1}" min="0" oninput="calc()"></td><td><div class="edit-box" contenteditable="true" data-placeholder="Model/Part #">${escFn(item.model || '')}</div></td><td><div class="edit-box" contenteditable="true" data-placeholder="Item name/description">${escFn(item.description || '')}</div></td><td class="internal right"><input type="number" value="${item.cost !== undefined ? item.cost : 0}" step="0.01" oninput="calc()"></td><td class="internal right"><input type="number" value="${item.markup !== undefined ? item.markup : 0}" step="0.01" oninput="calc()"></td><td class="right price-col"><span>${window.esc ? window.esc(item.price || '$0.00') : (item.price || '$0.00')}</span></td><td class="right total-col"><span>${window.esc ? window.esc(item.total || '$0.00') : (item.total || '$0.00')}</span></td>` + (typeof window.actions === 'function' ? window.actions() : '');
+          }
         } else if (item.type === 'note') {
-          const r = tb.insertRow();
-          r.className = 'line-note';
-          r.innerHTML = `<td></td><td></td><td></td><td><div class="note-text edit-box" contenteditable="true" data-placeholder="Line item note">${window.esc ? window.esc(item.text || '') : (item.text || '')}</div></td><td class="internal"></td><td class="internal"></td><td></td><td></td>` + (typeof window.actions === 'function' ? window.actions() : '');
+          if (typeof window.addLineNote === 'function') {
+            window.addLineNote({ text: item.text || '' });
+          } else {
+            const r = tb.insertRow();
+            r.className = 'line-note';
+            r.innerHTML = `<td></td><td></td><td colspan="2"><div class="note-text edit-box" contenteditable="true" data-placeholder="Line item note">${escFn(item.text || '')}</div></td><td class="internal"></td><td class="internal"></td><td></td><td></td>` + (typeof window.actions === 'function' ? window.actions() : '');
+          }
         } else if (item.type === 'subtotal') {
-          const r = tb.insertRow();
-          r.className = 'project-subtotal';
-          r.innerHTML = `<td></td><td></td><td class="right" style="padding-right:15px; font-weight:bold;">Subtotal:</td><td><div class="edit-box" contenteditable="true" data-placeholder="Section name (optional)">${window.esc ? window.esc(item.label || '') : (item.label || '')}</div></td><td class="internal"></td><td class="internal"></td><td></td><td class="right section-amount"><span>${window.esc ? window.esc(item.amount || '$0.00') : (item.amount || '$0.00')}</span></td>` + (typeof window.actions === 'function' ? window.actions() : '');
+          if (typeof window.addProjectSubtotal === 'function') {
+            window.addProjectSubtotal({ label: item.label || '', amount: item.amount || '$0.00' });
+          } else {
+            const r = tb.insertRow();
+            r.className = 'project-subtotal';
+            r.innerHTML = `<td></td><td></td><td class="right subtotal-label-cell">Subtotal:</td><td><div class="edit-box" contenteditable="true" data-placeholder="Section name (optional)">${escFn(item.label || '')}</div></td><td class="internal"></td><td class="internal"></td><td></td><td class="right section-amount"><span>${window.esc ? window.esc(item.amount || '$0.00') : (item.amount || '$0.00')}</span></td>` + (typeof window.actions === 'function' ? window.actions() : '');
+          }
         }
       });
     }
@@ -401,13 +415,17 @@
     notesArea.replaceChildren();
     const notes = Array.isArray(quote.notes) ? quote.notes : [];
     notes.forEach(noteText => {
-      const d = document.createElement('div');
-      d.contentEditable = true;
-      d.className = 'edit-box note-text';
-      d.style.marginTop = '10px';
-      d.dataset.placeholder = 'Enter note here...';
-      d.innerText = noteText;
-      notesArea.appendChild(d);
+      if (typeof window.addNote === 'function') {
+        window.addNote({ text: noteText });
+      } else {
+        const d = document.createElement('div');
+        d.contentEditable = true;
+        d.className = 'edit-box note-text';
+        d.style.marginTop = '10px';
+        d.dataset.placeholder = 'Enter note here...';
+        d.innerText = noteText;
+        notesArea.appendChild(d);
+      }
     });
 
     // Re-calculate totals
