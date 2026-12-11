@@ -609,7 +609,6 @@
   }
 
   // --- NetSuite Customer CSV Parser & Cloud Sync ---
-  const CUSTOMER_CACHE_KEY = 'cfm_customer_sync_v1';
   let lastCustomerSyncMeta = null;
   let cachedSyncRecords = [];
 
@@ -834,23 +833,7 @@
     };
   }
 
-  function loadLocalCustomerCache() {
-    try {
-      const raw = localStorage.getItem(CUSTOMER_CACHE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.records)) {
-        cachedSyncRecords = parsed.records;
-        lastCustomerSyncMeta = parsed.meta || null;
-        applyCustomerSyncRecords(cachedSyncRecords);
-      }
-    } catch (e) {
-      console.warn('Could not load cached customer sync:', e);
-    }
-  }
-
   async function loadCustomerSync() {
-    loadLocalCustomerCache();
     if (!db || !currentUser) return lastCustomerSyncMeta;
 
     try {
@@ -866,13 +849,6 @@
         total_count: data.total_count || 0,
         new_count: data.new_count || 0
       };
-
-      try {
-        sessionStorage.setItem(CUSTOMER_CACHE_KEY, JSON.stringify({
-          meta: lastCustomerSyncMeta,
-          records: cachedSyncRecords
-        }));
-      } catch (_) {}
 
       applyCustomerSyncRecords(cachedSyncRecords);
       return lastCustomerSyncMeta;
@@ -920,20 +896,11 @@
         total_count: payload.total_count,
         new_count: payload.new_count
       };
-      try {
-        sessionStorage.setItem(CUSTOMER_CACHE_KEY, JSON.stringify({
-          meta: lastCustomerSyncMeta,
-          records: cachedSyncRecords
-        }));
-      } catch (_) {}
       return lastCustomerSyncMeta;
     } catch (err) {
       throw new Error(formatFirebaseError(err));
     }
   }
-
-  // Apply local cache immediately on script load
-  loadLocalCustomerCache();
 
   // Save config into localStorage
   function updateConfig(configObj) {
