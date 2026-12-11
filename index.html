@@ -1398,10 +1398,10 @@
       const emailWrap = document.getElementById('quotedByEmailPrintWrap');
       const printLine = document.getElementById('quotedByPrintLine');
       
-      if (namePrint) namePrint.innerText = name || '—';
+      if (namePrint) namePrint.textContent = name || '-';
       if (emailPrint) {
-        emailPrint.innerText = email || '';
-        emailPrint.href = email ? 'mailto:' + email : '#';
+        emailPrint.textContent = email || '';
+        emailPrint.href = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email) ? 'mailto:' + email : '#';
       }
       if (emailWrap) {
         emailWrap.style.display = email ? 'inline' : 'none';
