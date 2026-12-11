@@ -868,7 +868,7 @@
       };
 
       try {
-        localStorage.setItem(CUSTOMER_CACHE_KEY, JSON.stringify({
+        sessionStorage.setItem(CUSTOMER_CACHE_KEY, JSON.stringify({
           meta: lastCustomerSyncMeta,
           records: cachedSyncRecords
         }));
@@ -921,7 +921,7 @@
         new_count: payload.new_count
       };
       try {
-        localStorage.setItem(CUSTOMER_CACHE_KEY, JSON.stringify({
+        sessionStorage.setItem(CUSTOMER_CACHE_KEY, JSON.stringify({
           meta: lastCustomerSyncMeta,
           records: cachedSyncRecords
         }));
