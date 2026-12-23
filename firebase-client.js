@@ -207,6 +207,9 @@
       if (fullName && fullName.trim() && userCredential.user) {
         await userCredential.user.updateProfile({ displayName: fullName.trim() });
       }
+      if (userCredential.user && typeof userCredential.user.sendEmailVerification === 'function') {
+        userCredential.user.sendEmailVerification().catch(() => {});
+      }
       currentUser = auth.currentUser || userCredential.user;
       return { user: currentUser };
     } catch (err) {
@@ -863,8 +866,11 @@
     if (!currentUser) throw new Error('Please log in first to sync customers to Cloud Firestore.');
 
     const nowIso = new Date().toISOString();
-    const { name, email } = getUserProfile(currentUser);
-    const updatedBy = name ? `${name} (${email})` : (email || 'User');
+    const { email } = getUserProfile(currentUser);
+    if (!email) {
+      throw new Error('Your account must have a verified email address to sync customers.');
+    }
+    const updatedBy = email;
 
     // Merge with any existing cachedSyncRecords
     const mergedMap = new Map();

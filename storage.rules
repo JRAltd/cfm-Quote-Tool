@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// CFM Quote Tool - Firebase Storage Security Rules
+// Storage is not currently used by the client app; deny all access by default.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
