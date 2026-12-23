@@ -5,13 +5,18 @@
 // Build -> Firestore Database -> Rules -> Publish
 //
 // ACCESS POLICY CONFIGURATION (review before publishing):
-//   - Authorized User / Bootstrap Admin Email: jraltd@gmail.com
-//   - Custom Admin Claim:                      request.auth.token.admin == true
-//   - Email Verification Required:             request.auth.token.email_verified == true
-//   - Company Email Domain:                    None (not enabled yet)
+//   - Company Email Domain:                    @cfmkc.com (email_verified == true required for new accounts)
+//   - Bootstrap Admin Email:                   jraltd@gmail.com (email_verified == true required)
+//   - Custom Admin Claim:                      request.auth.token.admin == true (email_verified == true required)
+//   - Grandfathered @cfmkc.com Accounts:       3 existing Firebase Auth UIDs registered Oct 21, 2026
+//                                              before email verification was enabled:
+//                                                * 1e1d474a-5d65-4d4b-99e6-dcd60e3cd2df (j.allen@cfmkc.com, also admin)
+//                                                * 67a8f2fc-eabf-420d-92e4-8795f56c1904 (n.mcgough@cfmkc.com)
+//                                                * b1812814-ce1c-40a2-9198-d2f7864b050d (j.godfrey@cfmkc.com)
 //
-// Access is currently restricted strictly to verified jraltd@gmail.com and
-// verified custom-claim admins until a company email domain is added later.
+// Access is restricted to the 3 grandfathered @cfmkc.com UIDs, verified
+// @cfmkc.com users, verified jraltd@gmail.com, and verified custom-claim admins.
+// Customer sync writes (/customer_sync/latest) are restricted to admins only.
 // ==============================================================================
 //
 // ===============================================================
@@ -65,23 +70,49 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Check if the user is an authorized user (currently restricted strictly to
-    // verified jraltd@gmail.com or verified custom-claim admins until a company domain is added)
-    function isAuthorizedUser() {
+    // Check if the caller is one of the 3 grandfathered @cfmkc.com accounts
+    // registered Oct 21, 2026 via Email/Password before email verification was added.
+    // UIDs are server-issued and immutable, so unverified new sign-ups cannot spoof them.
+    function isGrandfatheredUser() {
       return request.auth != null &&
-             'email_verified' in request.auth.token &&
-             request.auth.token.email_verified == true &&
-             (('email' in request.auth.token && request.auth.token.email == 'jraltd@gmail.com') ||
-              ('admin' in request.auth.token && request.auth.token.admin == true));
+             request.auth.uid in [
+               '1e1d474a-5d65-4d4b-99e6-dcd60e3cd2df', // j.allen@cfmkc.com
+               '67a8f2fc-eabf-420d-92e4-8795f56c1904', // n.mcgough@cfmkc.com
+               'b1812814-ce1c-40a2-9198-d2f7864b050d'  // j.godfrey@cfmkc.com
+             ];
     }
 
-    // Check if the user is a verified administrator (verified jraltd@gmail.com or admin == true)
+    // Check if the user is an authorized user:
+    //   - One of the 3 grandfathered @cfmkc.com UIDs, OR
+    //   - Verified @cfmkc.com company user or verified jraltd@gmail.com, OR
+    //   - Verified custom-claim admin (request.auth.token.admin == true)
+    function isAuthorizedUser() {
+      return request.auth != null && (
+               isGrandfatheredUser() ||
+               ('email_verified' in request.auth.token &&
+                request.auth.token.email_verified == true &&
+                'email' in request.auth.token &&
+                request.auth.token.email is string &&
+                (request.auth.token.email.matches('(?i)^[^@]+@cfmkc\\.com$') ||
+                 request.auth.token.email == 'jraltd@gmail.com')) ||
+               ('email_verified' in request.auth.token &&
+                request.auth.token.email_verified == true &&
+                'admin' in request.auth.token &&
+                request.auth.token.admin == true)
+             );
+    }
+
+    // Check if the user is an administrator allowed to update /customer_sync/latest:
+    //   - Grandfathered owner work account UID (j.allen@cfmkc.com), OR
+    //   - Verified jraltd@gmail.com or verified custom-claim admin (admin == true)
     function isAdmin() {
-      return request.auth != null &&
-             'email_verified' in request.auth.token &&
-             request.auth.token.email_verified == true &&
-             (('email' in request.auth.token && request.auth.token.email == 'jraltd@gmail.com') ||
-              ('admin' in request.auth.token && request.auth.token.admin == true));
+      return request.auth != null && (
+               request.auth.uid == '1e1d474a-5d65-4d4b-99e6-dcd60e3cd2df' ||
+               ('email_verified' in request.auth.token &&
+                request.auth.token.email_verified == true &&
+                (('email' in request.auth.token && request.auth.token.email == 'jraltd@gmail.com') ||
+                 ('admin' in request.auth.token && request.auth.token.admin == true)))
+             );
     }
 
     // Check if the authenticated user owns the existing document via user_id
@@ -229,10 +260,11 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
-    // Quotes collection: Verified authorized users (currently restricted to
-    // verified jraltd@gmail.com and custom-claim admins) can read, create,
-    // update, and delete only their own quotes with strict schema validation
-    // and immutable ownership (user_id) and creation timestamp (created_at).
+    // Quotes collection: Authorized users (grandfathered @cfmkc.com UIDs,
+    // verified @cfmkc.com users, verified jraltd@gmail.com, and verified
+    // custom-claim admins) can read, create, update, and delete only their own
+    // quotes with strict schema validation and immutable ownership (user_id)
+    // and creation timestamp (created_at).
     match /quotes/{quoteId} {
       allow read: if isAuthorizedUser() && isDocOwner();
 
@@ -250,8 +282,9 @@ service cloud.firestore {
       allow delete: if isAuthorizedUser() && isDocOwner();
     }
 
-    // Customer Sync collection: Verified authorized users can read 'latest';
-    // only verified admins can create or update 'latest' with verified email attribution.
+    // Customer Sync collection: Authorized users can read 'latest';
+    // only admins (grandfathered owner UID, verified jraltd@gmail.com, or
+    // verified custom-claim admins) can create or update 'latest' with email attribution.
     match /customer_sync/{docId} {
       allow read: if isAuthorizedUser() && docId == 'latest';
 
