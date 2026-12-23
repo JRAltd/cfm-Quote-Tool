@@ -5,13 +5,13 @@
 // Build -> Firestore Database -> Rules -> Publish
 //
 // ACCESS POLICY CONFIGURATION (review before publishing):
-//   - Allowed Company Email Domain: @cfmdistributors.com (case-insensitive)
-//   - Bootstrap Admin Email:        jraltd@gmail.com
-//   - Custom Admin Claim:           request.auth.token.admin == true
-//   - Email Verification Required:  request.auth.token.email_verified == true
+//   - Authorized User / Bootstrap Admin Email: jraltd@gmail.com
+//   - Custom Admin Claim:                      request.auth.token.admin == true
+//   - Email Verification Required:             request.auth.token.email_verified == true
+//   - Company Email Domain:                    None (not enabled yet)
 //
-// Adjust the company domain regex in isCompanyEmail() or the bootstrap admin
-// email in isBootstrapAdmin() before deploying if your organization changes.
+// Access is currently restricted strictly to verified jraltd@gmail.com and
+// verified custom-claim admins until a company email domain is added later.
 // ==============================================================================
 //
 // ===============================================================
@@ -65,43 +65,23 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Check if the authenticated user has a verified email address
-    function isVerifiedUser() {
-      return isAuthenticated() &&
+    // Check if the user is an authorized user (currently restricted strictly to
+    // verified jraltd@gmail.com or verified custom-claim admins until a company domain is added)
+    function isAuthorizedUser() {
+      return request.auth != null &&
              'email_verified' in request.auth.token &&
              request.auth.token.email_verified == true &&
-             'email' in request.auth.token &&
-             request.auth.token.email is string;
+             (('email' in request.auth.token && request.auth.token.email == 'jraltd@gmail.com') ||
+              ('admin' in request.auth.token && request.auth.token.admin == true));
     }
 
-    // Check if the user's verified email belongs to the allowed company domain (@cfmdistributors.com)
-    function isCompanyEmail() {
-      return isVerifiedUser() &&
-             request.auth.token.email.matches('(?i)^[^@]+@cfmdistributors\\.com$');
-    }
-
-    // Check if the user is the single bootstrap admin email (jraltd@gmail.com)
-    function isBootstrapAdmin() {
-      return isVerifiedUser() &&
-             request.auth.token.email == 'jraltd@gmail.com';
-    }
-
-    // Check if the user has the trusted Firebase Auth custom claim admin == true
-    function hasAdminClaim() {
-      return 'admin' in request.auth.token &&
-             request.auth.token.admin == true;
-    }
-
-    // Check if the user is a verified administrator (bootstrap admin or admin custom claim)
+    // Check if the user is a verified administrator (verified jraltd@gmail.com or admin == true)
     function isAdmin() {
-      return isVerifiedUser() &&
-             (isBootstrapAdmin() || hasAdminClaim());
-    }
-
-    // Check if the user is a verified authorized company user or administrator
-    function isAuthorizedUser() {
-      return isVerifiedUser() &&
-             (isCompanyEmail() || isBootstrapAdmin() || hasAdminClaim());
+      return request.auth != null &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true &&
+             (('email' in request.auth.token && request.auth.token.email == 'jraltd@gmail.com') ||
+              ('admin' in request.auth.token && request.auth.token.admin == true));
     }
 
     // Check if the authenticated user owns the existing document via user_id
@@ -235,6 +215,8 @@ service cloud.firestore {
              data.updated_by is string &&
              data.updated_by.size() > 0 &&
              data.updated_by.size() <= 200 &&
+             'email' in request.auth.token &&
+             request.auth.token.email is string &&
              data.updated_by == request.auth.token.email &&
              data.total_count is int &&
              data.total_count >= 0 &&
@@ -247,7 +229,8 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
-    // Quotes collection: Verified authorized company users can read, create,
+    // Quotes collection: Verified authorized users (currently restricted to
+    // verified jraltd@gmail.com and custom-claim admins) can read, create,
     // update, and delete only their own quotes with strict schema validation
     // and immutable ownership (user_id) and creation timestamp (created_at).
     match /quotes/{quoteId} {
